@@ -8,12 +8,13 @@ import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, FileIcon, UploadCloud } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useFileContext } from "@/context/file-context";
 
 export default function UploadPage() {
     const router = useRouter();
+    const { setFile, setPreviewUrl, setOcrResult } = useFileContext();
     const [isDragging, setIsDragging] = useState(false);
-    const [file, setFile] = useState<File | null>(null);
+    const [localFile, setLocalFile] = useState<File | null>(null);
 
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
@@ -25,26 +26,32 @@ export default function UploadPage() {
         setIsDragging(false);
     };
 
+    const processFile = (file: File) => {
+        setLocalFile(file);
+        setFile(file);
+        // Create preview URL for the image
+        const url = URL.createObjectURL(file);
+        setPreviewUrl(url);
+        // Reset previous OCR results
+        setOcrResult("");
+    };
+
     const handleDrop = (e: React.DragEvent) => {
         e.preventDefault();
         setIsDragging(false);
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            setFile(e.dataTransfer.files[0]);
-            // Simulate auto-upload after a brief pause or user confirmation
+            processFile(e.dataTransfer.files[0]);
         }
     };
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
-            setFile(e.target.files[0]);
+            processFile(e.target.files[0]);
         }
     };
 
     const handleProcess = () => {
-        if (file) {
-            // In a real app, you'd upload here.
-            // We'll pass file metadata via query params or context in a real app,
-            // but for this demo, we just navigate.
+        if (localFile) {
             router.push("/processing");
         }
     };
@@ -61,24 +68,24 @@ export default function UploadPage() {
 
                     <Card className="border-slate-200 shadow-xl">
                         <CardHeader className="text-center">
-                            <CardTitle className="text-2xl">Upload Document</CardTitle>
+                            <CardTitle className="text-2xl">Upload Image for OCR</CardTitle>
                             <CardDescription>
-                                Support for PDF, PNG, JPG, and TIFF up to 25MB
+                                Support for JPG, PNG, BMP, and TIFF images
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {file ? (
+                            {localFile ? (
                                 <div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4 flex items-center justify-between">
                                     <div className="flex items-center gap-3">
                                         <div className="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600">
                                             <FileIcon className="h-5 w-5" />
                                         </div>
                                         <div className="text-sm">
-                                            <p className="font-medium text-slate-900">{file.name}</p>
-                                            <p className="text-slate-500">{(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                                            <p className="font-medium text-slate-900">{localFile.name}</p>
+                                            <p className="text-slate-500">{(localFile.size / 1024 / 1024).toFixed(2)} MB</p>
                                         </div>
                                     </div>
-                                    <Button variant="ghost" size="sm" onClick={() => setFile(null)} className="text-red-500 hover:text-red-600 hover:bg-red-50">
+                                    <Button variant="ghost" size="sm" onClick={() => { setLocalFile(null); setFile(null); setPreviewUrl(null); }} className="text-red-500 hover:text-red-600 hover:bg-red-50">
                                         Remove
                                     </Button>
                                 </div>
@@ -96,7 +103,7 @@ export default function UploadPage() {
                                         type="file"
                                         className="absolute inset-0 z-10 cursor-pointer opacity-0"
                                         onChange={handleFileSelect}
-                                        accept=".pdf,.png,.jpg,.jpeg,.tiff"
+                                        accept="image/*,.pdf"
                                     />
                                     <div className="mb-4 rounded-full bg-slate-100 p-4 group-hover:bg-blue-100 transition-colors">
                                         <UploadCloud className={`h-8 w-8 text-slate-400 group-hover:text-blue-600 transition-colors ${isDragging ? "text-blue-600" : ""}`} />
@@ -105,7 +112,7 @@ export default function UploadPage() {
                                         Click to upload or drag and drop
                                     </p>
                                     <p className="text-xs text-slate-500">
-                                        PDF, JPG, PNG or TIFF (max. 25MB)
+                                        JPG, PNG, TIFF or PDF(image-based)
                                     </p>
                                 </div>
                             )}
@@ -114,7 +121,7 @@ export default function UploadPage() {
                                 className="w-full mt-6"
                                 size="lg"
                                 onClick={handleProcess}
-                                disabled={!file}
+                                disabled={!localFile}
                             >
                                 Start Processing
                             </Button>
